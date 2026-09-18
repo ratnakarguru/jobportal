@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar";
 import { API_URL } from "../config";
+import { getStoredUserId } from "../utils/routing";
 
 function JobsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -26,6 +27,19 @@ function JobsPage() {
         setUserData(JSON.parse(cachedUser));
       } catch (e) {
         console.error("Error decoding local user data context payload:", e);
+      }
+    } else {
+      const userId = getStoredUserId();
+      if (userId) {
+        fetch(`${API_URL}/users/${userId}`)
+          .then((response) => response.ok ? response.json() : null)
+          .then((data) => {
+            if (data) {
+              setUserData(data);
+              localStorage.setItem("user", JSON.stringify(data));
+            }
+          })
+          .catch((error) => console.error("Error loading user context:", error));
       }
     }
   }, []);
@@ -62,11 +76,14 @@ function JobsPage() {
     if (searchTerm.trim() !== "") {
       const query = searchTerm.toLowerCase();
       result = result.filter(
-        (job) =>
-          (job.title && job.title.toLowerCase().includes(query)) ||
-          (job.company && job.company.toLowerCase().includes(query)) ||
-          (job.skills && job.skills.some((s) => s.toLowerCase().includes(query)))
-      );
+  (job) =>
+    (job.title && job.title.toLowerCase().includes(query)) ||
+    (job.company && job.company.toLowerCase().includes(query)) ||
+    (Array.isArray(job.skills) &&
+      job.skills.some((s) =>
+        String(s).toLowerCase().includes(query)
+      ))
+);
     }
 
     if (selectedType !== "All") {
@@ -303,7 +320,8 @@ function JobsPage() {
                   <p className="text-secondary small lh-relaxed">{selectedJob.description}</p>
                 </div>
 
-                {selectedJob.responsibilities && selectedJob.responsibilities.length > 0 && (
+                {Array.isArray(selectedJob.responsibilities) &&
+  selectedJob.responsibilities.length > 0 && (
                   <div className="bg-white p-4 rounded-4 shadow-sm border border-light mb-4">
                     <h6 className="fw-bold text-dark border-start border-primary border-3 ps-2 mb-3">Core Responsibilities</h6>
                     <ul className="text-secondary small ps-3 mb-0">
@@ -317,7 +335,8 @@ function JobsPage() {
                 <div className="bg-white p-4 rounded-4 shadow-sm border border-light mb-4">
                   <h6 className="fw-bold text-dark border-start border-primary border-3 ps-2 mb-3">Required Stack Competencies</h6>
                   <div className="d-flex gap-2 flex-wrap mt-2">
-                    {selectedJob.skills && selectedJob.skills.map((skill) => (
+                    {Array.isArray(job.skills) &&
+  job.skills.map((skill) => (
                       <span key={skill} className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-2 fw-medium small">
                         {skill}
                       </span>
@@ -325,7 +344,8 @@ function JobsPage() {
                   </div>
                 </div>
 
-                {selectedJob.benefits && selectedJob.benefits.length > 0 && (
+                {Array.isArray(selectedJob.benefits) &&
+  selectedJob.benefits.length > 0 && (
                   <div className="bg-white p-4 rounded-4 shadow-sm border border-light mb-4">
                     <h6 className="fw-bold text-dark border-start border-primary border-3 ps-2 mb-3">Perks & Benefits</h6>
                     <div className="row g-2 mt-1">

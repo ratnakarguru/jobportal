@@ -206,6 +206,7 @@ const defaultEdu = () => ({
 function ProfileSetup() {
   const location = useLocation();
   const navigate = useNavigate();
+  const routeUserId = location.pathname.split("/").pop();
   const role = location.state?.role || "candidate";
 
   const [formData, setFormData] = useState({
@@ -222,6 +223,11 @@ function ProfileSetup() {
 
   // Inject styles once
   useEffect(() => {
+    const storedUserId = localStorage.getItem("user_id");
+    if (!storedUserId || storedUserId !== routeUserId) {
+      navigate("/login", { replace: true });
+      return;
+    }
     const id = "ps-styles";
     if (!document.getElementById(id)) {
       const tag = document.createElement("style");
@@ -230,7 +236,7 @@ function ProfileSetup() {
       document.head.appendChild(tag);
     }
     fetchUser();
-  }, []);
+  }, [navigate, routeUserId]);
 
   const fetchUser = async () => {
     const userId = localStorage.getItem("user_id");

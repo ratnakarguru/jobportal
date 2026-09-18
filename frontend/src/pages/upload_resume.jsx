@@ -1,11 +1,12 @@
-import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { API_URL } from "../config";
 
 function UploadResume() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { userId: routeUserId } = useParams();
 
   const role = location.state?.role || "candidate";
 
@@ -15,7 +16,14 @@ function UploadResume() {
   const [error, setError] = useState("");
 
   // Get user ID once
-  const userId = localStorage.getItem("user_id");
+  const userId = routeUserId || localStorage.getItem("user_id");
+
+  useEffect(() => {
+    const storedUserId = localStorage.getItem("user_id");
+    if (!storedUserId || storedUserId !== routeUserId) {
+      navigate("/login", { replace: true });
+    }
+  }, [navigate, routeUserId]);
 
   const handleFileChange = (e) => {
     setError("");

@@ -34,22 +34,35 @@ function Login() {
         body: JSON.stringify(loginData),
       });
 
-     const data = await response.json();
+    const data = await response.json();
 
-if (response.ok) {
+  if (response.ok && data.user_id) {
 
     const userId = data.user_id;
 
-    // Save user id
     localStorage.setItem("user_id", userId);
+    localStorage.setItem("user", JSON.stringify({
+      id: userId,
+      name: data.name,
+      email: data.email,
+      role: data.role,
+    }));
 
     const statusResponse = await fetch(
   `${API_URL}/onboarding/status/${userId}`
 );
 
+    if (!statusResponse.ok) {
+      throw new Error("Unable to load onboarding status");
+    }
     const status = await statusResponse.json();
+    const role = data.role || status.role;
+    localStorage.setItem("role", role || "");
 
-    if (!status.role_completed) {
+    if (role === "recruiter") {
+      navigate(`/dashboard/${userId}`);
+    }
+    else if (!status.role_completed) {
         navigate(`/select-role/${userId}`);
     }
     else if (!status.profile_completed) {
@@ -62,9 +75,9 @@ if (response.ok) {
         navigate(`/dashboard/${userId}`);
     }
 
-}else {
+} else {
 
-    alert(data.detail || "Invalid email or password.");
+  alert(data.detail || "Invalid email or password.");
 }
 
     } catch (error) {
@@ -151,9 +164,9 @@ return (
                   <label className="form-label small fw-bold text-secondary text-uppercase tracking-wider mb-0">
                     Password
                   </label>
-                  <a href="/forgot-password" className="text-decoration-none small fw-semibold text-primary">
+                  <button type="button" className="btn btn-link p-0 text-decoration-none small fw-semibold text-primary">
                     Forgot Password?
-                  </a>
+                  </button>
                 </div>
                 <input
                   type="password"

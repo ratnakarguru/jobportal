@@ -1,11 +1,13 @@
 import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar"; 
 import { API_URL } from "../config";
+import { dashboardPath, getStoredUserId } from "../utils/routing";
 
 function Dashboard() {
   const navigate = useNavigate();
+  const { userId: routeUserId } = useParams();
 
   const [user, setUser] = useState(null);
   const [stats, setStats] = useState({ total_jobs: 0, applications: 0, interviews: 0 });
@@ -13,9 +15,13 @@ function Dashboard() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    const userId = localStorage.getItem("user_id");
+    const userId = routeUserId || getStoredUserId();
     if (!userId) {
       navigate("/login");
+      return;
+    }
+    if (routeUserId !== getStoredUserId()) {
+      navigate(dashboardPath(), { replace: true });
       return;
     }
 
@@ -23,7 +29,7 @@ function Dashboard() {
     fetchDashboard(userId, controller.signal);
 
     return () => controller.abort(); 
-  }, []);
+  }, [navigate, routeUserId]);
 
   const fetchDashboard = async (userId, signal) => {
     try {
@@ -36,7 +42,7 @@ function Dashboard() {
         return;
       }
 
-      setUser({ name: data.name, email: data.email });
+      setUser({ id: userId, name: data.name, email: data.email });
       setStats({
         total_jobs: data.total_jobs,
         applications: data.applications,
@@ -170,7 +176,7 @@ function Dashboard() {
         {/* Quick Help Footer / Tip */}
         <div className="text-center mt-5">
           <p className="text-muted small">
-            Need help? Check out our <a href="/tips" className="text-decoration-none fw-medium">Job Hunting Guide</a> or update your profile visibility settings.
+            Need help? Check out our <Link to="/tips" className="text-decoration-none fw-medium">Job Hunting Guide</Link> or update your profile visibility settings.
           </p>
         </div>
 

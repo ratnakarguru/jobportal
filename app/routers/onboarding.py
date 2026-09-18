@@ -37,6 +37,7 @@ def onboarding_status(
 
     return {
         "role_completed": role is not None,
+        "role": role.role_name if role else None,
         "profile_completed": profile is not None,
         "resume_completed": resume is not None
     }

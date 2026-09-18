@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
-from app.models import User
+from app.models import Role, User
 
 from app.schemas import UserCreate, Login
 from app.utils import hash_password, verify_password
@@ -76,12 +76,20 @@ def login(
         user.password,
         existing_user.password
     ):
-        return {
-            "message": "Wrong password"
-        }
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    role = db.query(Role).filter(
+        Role.user_id == existing_user.id
+    ).first()
 
     return {
         "message": "Login successful",
-        "user_id": existing_user.id
+        "user_id": existing_user.id,
+        "name": existing_user.name,
+        "email": existing_user.email,
+        "role": role.role_name if role else None,
     }
 

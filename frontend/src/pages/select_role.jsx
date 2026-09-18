@@ -1,12 +1,21 @@
-import { useNavigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { API_URL } from "../config";
 
 function SelectRole() {
   const navigate = useNavigate();
+  const { userId: routeUserId } = useParams();
+
+  useEffect(() => {
+    const storedUserId = localStorage.getItem("user_id");
+    if (!storedUserId || storedUserId !== routeUserId) {
+      navigate("/login", { replace: true });
+    }
+  }, [navigate, routeUserId]);
 
   const handleRoleSelection = async (role) => {
-    const userId = localStorage.getItem("user_id");
+    const userId = routeUserId || localStorage.getItem("user_id");
 
     if (!userId) {
       alert("User not logged in");

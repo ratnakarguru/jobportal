@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import {
   FaUser,
   FaPhone,
@@ -19,22 +19,24 @@ import { API_URL } from "../config";
 
 export default function Profile() {
   const navigate = useNavigate();
+  const { userId: routeUserId } = useParams();
 
   const [profile, setProfile] = useState(null);
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const userId = localStorage.getItem("user_id");
+  const userId = routeUserId;
 
   useEffect(() => {
-    if (!userId) {
-      navigate("/login");
+    const storedUserId = localStorage.getItem("user_id");
+    if (!userId || userId !== storedUserId) {
+      navigate("/login", { replace: true });
       return;
     }
 
     fetchProfile();
-  }, [userId]);
+  }, [userId, navigate]);
 
   const fetchProfile = async () => {
     try {

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import Register from "./pages/register";
 import Login from './pages/login';
@@ -9,6 +9,9 @@ import UploadResume from './pages/upload_resume';
 import Profile from './pages/profile_page';
 import JobsPage from './pages/job_page';
 import TipsPage from './pages/tips';
+import Settings from './pages/setting';
+import RegisterRecruiter from './pages/rec_register';
+import { dashboardPath, getStoredUserId } from './utils/routing';
 
 
 function App() {
@@ -16,14 +19,21 @@ function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<Register />} />
+        <Route path="/recruiter_register" element={<RegisterRecruiter />} />
         <Route path="/login" element={<Login />} />
+        <Route path="/dashboard" element={<Navigate to={dashboardPath()} replace />} />
         <Route path="/dashboard/:userId" element={<Dashboard />} />
         <Route path="/select-role/:userId" element={<SelectRole />} />
         <Route path='/profile-setup/:userId' element={<ProfileSetup/>} />
         <Route path='/upload-resume/:userId' element={<UploadResume/>} />
-        <Route path='/profile' element={<Profile/>} />
+        <Route path='/profile' element={<Navigate to={getStoredUserId() ? `/profile/${getStoredUserId()}` : '/login'} replace />} />
+        <Route path='/profile/:userId' element={<Profile/>} />
+        <Route path='/settings' element={<Navigate to={getStoredUserId() ? `/settings/${getStoredUserId()}` : '/login'} replace />} />
+        <Route path='/settings/:userId' element={<Settings/>} />
         <Route path='/tips' element={<TipsPage/>} />
-        <Route path='/jobs/:userId' element={<JobsPage/>} />
+        <Route path='/jobs' element={<JobsPage/>} />
+        <Route path="/companies" element={<Navigate to="/jobs" replace />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   );

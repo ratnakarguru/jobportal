@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar";
 
@@ -164,9 +165,9 @@ function TipsPage({ user }) {
                   Put your layout formatting rules to the test immediately in the job module feed.
                 </p>
               </div>
-              <a href="/jobs" className="btn btn-light rounded-3 fw-bold px-4 py-2 text-nowrap text-decoration-none">
+              <Link to="/jobs" className="btn btn-light rounded-3 fw-bold px-4 py-2 text-nowrap text-decoration-none">
                 Browse Jobs Feed <i className="bi bi-arrow-right ms-2"></i>
-              </a>
+              </Link>
             </div>
 
           </div>
