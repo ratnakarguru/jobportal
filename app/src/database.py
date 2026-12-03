@@ -2,7 +2,7 @@
 from fastapi import Request
 
 
-def get_db(request: Request):
+async def get_db(request: Request):
     return request.scope["env"].DB
 
 

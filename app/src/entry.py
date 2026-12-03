@@ -3,8 +3,10 @@ from fastapi import FastAPI, Request, Depends, HTTPException
 from workers import asgi
 
 from database import get_db, fetch_all
+from jobs import router as jobs_router
 
 app = FastAPI(title="Workline Backend")
+app.include_router(jobs_router)
 
 
 @app.get("/")
