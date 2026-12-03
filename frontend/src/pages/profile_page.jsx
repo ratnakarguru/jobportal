@@ -16,7 +16,10 @@ import {
 } from "react-icons/fa";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { API_URL } from "../config";
-import { apiFetch } from "../utils/api";
+import {
+  apiFetch,
+  downloadResume
+} from "../utils/api";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -26,6 +29,8 @@ export default function Profile() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [resume, setResume] = useState(null);
+  const [downloading, setDownloading] = useState(false);
 
   const userId = routeUserId;
 
@@ -67,6 +72,18 @@ export default function Profile() {
       const profileData = await profileResponse.json();
       setProfile(profileData);
 
+      const resumeResponse = await apiFetch(
+        `${API_URL}/resume/${userId}`
+      );
+
+      if (resumeResponse.ok) {
+        setResume(await resumeResponse.json());
+      } else if (resumeResponse.status === 404) {
+        setResume(null);
+      } else {
+        throw new Error("Unable to load resume information");
+      }
+
     } catch (err) {
       console.error(err);
       setError("Unable to load profile details.");
@@ -81,6 +98,18 @@ export default function Profile() {
 
   const editProfile = () => {
     navigate(`/profile-setup/${userId}`);
+  };
+
+  const handleDownloadResume = async () => {
+    setDownloading(true);
+
+    try {
+      await downloadResume(userId);
+    } catch (error) {
+      alert(error.message);
+    } finally {
+      setDownloading(false);
+    }
   };
 
   if (loading) {
@@ -535,24 +564,28 @@ export default function Profile() {
 
           <div className="card-body">
 
-            {profile.resume_file ? (
-
-              <a
-                href={`${API_URL}/${profile.resume_file}`}
-                target="_blank"
-                rel="noreferrer"
+            {resume?.file_path ? (
+              <button
+                type="button"
                 className="btn btn-outline-primary"
+                onClick={handleDownloadResume}
+                disabled={downloading}
               >
                 <FaFileAlt className="me-2" />
-                View Resume
-              </a>
-
+                {downloading
+                  ? "Downloading..."
+                  : "Download Resume"}
+              </button>
             ) : (
-
-              <p className="text-muted mb-0">
-                Resume not uploaded.
-              </p>
-
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() =>
+                  navigate(`/upload-resume/${userId}`)
+                }
+              >
+                Upload Resume
+              </button>
             )}
 
           </div>

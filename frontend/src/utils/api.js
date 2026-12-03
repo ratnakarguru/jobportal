@@ -24,13 +24,9 @@ export async function apiFetch(url, options = {}) {
 
   const headers = new Headers(options.headers || {});
   const token = getAccessToken();
-  const testKey = import.meta.env.VITE_AUTH_TEST_KEY;
 
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
-  }
-  if (testKey) {
-    headers.set("X-Test-Key", testKey);
   }
 
   const response = await fetch(url, {
@@ -55,4 +51,33 @@ export async function logout() {
   } finally {
     clearSession();
   }
+}
+
+export async function downloadResume(userId) {
+  const response = await apiFetch(
+    `${API_URL}/resume/${userId}/download`
+  );
+
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+
+    throw new Error(
+      data.detail || "Unable to download resume."
+    );
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "resume.pdf";
+
+  document.body.appendChild(link);
+
+  link.click();
+  link.remove();
+
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
