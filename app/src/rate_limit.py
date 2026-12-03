@@ -1,3 +1,4 @@
+
 import hashlib
 
 from fastapi import Request, HTTPException
@@ -13,6 +14,10 @@ async def check_limit(limiter, key):
     )
 
     result = await limiter.limit(options)
+    print(
+    "AUTH_LIMIT:",
+    "allowed =", result.success
+    )
 
     if not result.success:
         raise HTTPException(
