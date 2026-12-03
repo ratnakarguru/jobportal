@@ -480,13 +480,16 @@ async def delete_account(
             """
             DELETE FROM candidate
             WHERE id = ? AND password = ?
+            RETURNING id
             """,
             user_id,
             account["password"]
         )
     ])
 
-    if results[1].meta.changes != 1:
+    deleted_rows = results[1].results.to_py()
+
+    if len(deleted_rows) != 1:
         raise HTTPException(
             status_code=409,
             detail="Account changed. Please try again."
