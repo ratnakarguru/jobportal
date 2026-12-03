@@ -12,6 +12,7 @@ import TipsPage from './pages/tips';
 import Settings from './pages/setting';
 import RegisterRecruiter from './pages/rec_register';
 import { dashboardPath, getStoredUserId } from './utils/routing';
+import RegisterRecruiter from './pages/rec_register';
 
 
 function App() {
@@ -22,7 +23,14 @@ function App() {
         <Route path="/recruiter_register" element={<RegisterRecruiter />} />
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Navigate to={dashboardPath()} replace />} />
-        <Route path="/dashboard/:userId" element={<Dashboard />} />
+        <Route
+  path="/dashboard/:userId"
+  element={
+    localStorage.getItem("role") === "recruiter"
+      ? <RecruiterDashboard />
+      : <Dashboard />
+  }
+/>
         <Route path="/select-role/:userId" element={<SelectRole />} />
         <Route path='/profile-setup/:userId' element={<ProfileSetup/>} />
         <Route path='/upload-resume/:userId' element={<UploadResume/>} />

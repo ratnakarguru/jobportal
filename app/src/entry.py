@@ -9,6 +9,7 @@ from profiles import router as profiles_router
 from accounts import router as accounts_router
 from resumes import router as resumes_router
 from cleanup import cleanup_deleted_accounts
+from recruiter_dashboard import router as recruiter_dashboard_router
 
 
 app = FastAPI(
@@ -43,6 +44,7 @@ app.include_router(auth_router)
 app.include_router(profiles_router)
 app.include_router(accounts_router)
 app.include_router(resumes_router)
+app.include_router(recruiter_dashboard_router)
 
 
 @app.get("/")
