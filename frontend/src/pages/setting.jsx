@@ -23,6 +23,8 @@ function Settings() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const [user, setUser] = useState(null);
 
@@ -117,14 +119,56 @@ const handlePasswordChange = async (e) => {
     }
   };
 
-  const handleDeleteAccount = () => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete your account? This action cannot be undone."
-    );
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) {
+      alert("Enter your current password.");
+      return;
+    }
 
-    if (confirmDelete) {
-      // Connect this later with your DELETE /users/{id} API.
-      alert("Account deletion API can be connected here.");
+    if (!window.confirm(
+      "Permanently delete your account? This cannot be undone."
+    )) {
+      return;
+    }
+
+    setDeleting(true);
+
+    try {
+      const response = await apiFetch(
+        `${API_URL}/auth/delete-account`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            password: deletePassword
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(
+          typeof data.detail === "string"
+            ? data.detail
+            : "Account deletion failed."
+        );
+        return;
+      }
+
+      clearSession();
+
+      alert("Account deleted. Stored files are queued for removal.");
+
+      navigate("/", { replace: true });
+
+    } catch {
+      alert("Unable to delete account.");
+    } finally {
+      setDeleting(false);
+      setDeletePassword("");
     }
   };
 
@@ -337,11 +381,24 @@ const handlePasswordChange = async (e) => {
                   your account and related information.
                 </p>
 
+                <input
+                  type="password"
+                  className="form-control mb-3"
+                  placeholder="Enter current password"
+                  autoComplete="current-password"
+                  value={deletePassword}
+                  onChange={(e) =>
+                    setDeletePassword(e.target.value)
+                  }
+                />
+
                 <button
+                  type="button"
                   className="btn btn-outline-danger"
                   onClick={handleDeleteAccount}
+                  disabled={deleting || !deletePassword}
                 >
-                  Delete Account
+                  {deleting ? "Deleting..." : "Delete Account"}
                 </button>
 
               </div>

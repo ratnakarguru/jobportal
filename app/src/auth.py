@@ -422,3 +422,76 @@ async def change_password(
     return {
         "message": "Password changed successfully"
     }
+
+class AccountDelete(BaseModel):
+    password: str = Field(
+        min_length=1,
+        max_length=128
+    )
+
+
+@router.post(
+    "/auth/delete-account",
+    dependencies=[Depends(limit_auth)]
+)
+async def delete_account(
+    data: AccountDelete,
+    user=Depends(get_current_user),
+    db=Depends(get_db)
+):
+
+    user_id = user["id"]
+
+    await check_database_limit(
+        db,
+        f"account-delete:{user_id}"
+    )
+
+    account = await fetch_one(
+        db,
+        "SELECT password FROM candidate WHERE id = ?",
+        user_id
+    )
+
+    if not account or not verify_password(
+        data.password,
+        account["password"]
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Incorrect password"
+        )
+
+    results = await db.batch([
+        prepare(
+            db,
+            """
+            INSERT INTO account_deletion_queue
+                (user_id, created_at, next_attempt_at)
+            SELECT id, unixepoch(), unixepoch() + 600
+            FROM candidate
+            WHERE id = ? AND password = ?
+            """,
+            user_id,
+            account["password"]
+        ),
+        prepare(
+            db,
+            """
+            DELETE FROM candidate
+            WHERE id = ? AND password = ?
+            """,
+            user_id,
+            account["password"]
+        )
+    ])
+
+    if results[1].meta.changes != 1:
+        raise HTTPException(
+            status_code=409,
+            detail="Account changed. Please try again."
+        )
+
+    return {
+        "message": "Account deleted. File cleanup scheduled."
+    }
