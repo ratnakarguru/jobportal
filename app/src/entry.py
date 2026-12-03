@@ -7,11 +7,13 @@ from jobs import router as jobs_router
 from security import hash_password, verify_password
 from auth import router as auth_router
 from profiles import router as profiles_router
+from accounts import router as accounts_router
 
 app = FastAPI(title="Workline Backend")
 app.include_router(jobs_router)
 app.include_router(auth_router)
 app.include_router(profiles_router)
+app.include_router(accounts_router)
 
 
 @app.get("/")
