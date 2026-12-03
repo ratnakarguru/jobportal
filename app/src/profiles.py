@@ -7,13 +7,11 @@ from pydantic import BaseModel, Field
 
 from database import get_db, fetch_one, fetch_all, prepare
 from sessions import get_current_user
-from auth import require_test_key
 
 
 router = APIRouter(
     prefix="/profiles",
-    tags=["Profiles"],
-    dependencies=[Depends(require_test_key)]
+    tags=["Profiles"]
 )
 
 

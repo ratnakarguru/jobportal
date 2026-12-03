@@ -18,7 +18,6 @@ from pyodide.ffi import to_js
 
 from database import get_db, fetch_one, execute
 from profiles import require_candidate
-from auth import require_test_key
 from resume_parser import parse_resume_text
 
 
@@ -27,8 +26,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/resume",
-    tags=["Resume"],
-    dependencies=[Depends(require_test_key)]
+    tags=["Resume"]
 )
 
 MAX_FILE_SIZE = 5 * 1024 * 1024

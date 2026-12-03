@@ -1,14 +1,11 @@
 
-import hmac
 import re
 
 from fastapi import (
     APIRouter,
     Depends,
     HTTPException,
-    Request,
-    Response,
-    Header
+    Response
 )
 
 from pydantic import BaseModel, Field
@@ -24,31 +21,7 @@ from sessions import (
 from rate_limit import limit_auth
 from rate_limit import check_database_limit
 
-# Temporary protection during migration
-async def require_test_key(
-    request: Request,
-    x_test_key: str = Header(default="")
-):
-    expected = getattr(
-        request.scope["env"],
-        "AUTH_TEST_KEY",
-        ""
-    )
-
-    if not expected or not hmac.compare_digest(
-        str(expected).encode(),
-        x_test_key.encode()
-    ):
-        raise HTTPException(
-            status_code=403,
-            detail="Migration testing only"
-        )
-
-
-router = APIRouter(
-    tags=["Authentication"],
-    dependencies=[Depends(require_test_key)]
-)
+router = APIRouter(tags=["Authentication"])
 
 
 # Request schemas

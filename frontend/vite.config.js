@@ -1,37 +1,27 @@
-
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig(({ command }) => {
-  const testKey = (process.env.AUTH_TEST_KEY || "").trim();
+export default defineConfig({
+  plugins: [react()],
 
-  if (command === "serve" && testKey.length !== 64) {
-    throw new Error("AUTH_TEST_KEY is missing or invalid");
-  }
+  server: {
+    host: "127.0.0.1",
+    port: 5173,
+    strictPort: true,
 
-  return {
-    plugins: [react()],
+    proxy: {
+      "/api": {
+        target: "https://workline-backend.ratnakarguru16.workers.dev",
 
-    server: {
-      host: "127.0.0.1",
-      port: 5173,
-      strictPort: true,
+        changeOrigin: true,
+        secure: true,
 
-      proxy: {
-        "/api": {
-          target: "https://workline-backend.ratnakarguru16.workers.dev",
+        rewrite: (path) => path.replace(/^\/api/, ""),
 
-          changeOrigin: true,
-          secure: true,
-
-          rewrite: (path) => path.replace(/^\/api/, ""),
-
-          headers: {
-            "x-test-key": testKey,
-            "User-Agent": "Workline-Development/1.0"
-          }
+        headers: {
+          "User-Agent": "Workline-Development/1.0"
         }
       }
     }
-  };
+  }
 });

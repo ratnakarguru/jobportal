@@ -4,14 +4,11 @@ from pydantic import BaseModel
 
 from database import get_db, fetch_one
 from sessions import get_current_user
-from auth import require_test_key, UserCreate, register_user
+from auth import UserCreate, register_user
 from rate_limit import limit_auth
 
 
-router = APIRouter(
-    tags=["Accounts and Onboarding"],
-    dependencies=[Depends(require_test_key)]
-)
+router = APIRouter(tags=["Accounts and Onboarding"])
 
 
 class RoleCreate(BaseModel):
