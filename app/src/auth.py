@@ -430,6 +430,7 @@ class AccountDelete(BaseModel):
     )
 
 
+
 @router.post(
     "/auth/delete-account",
     dependencies=[Depends(limit_auth)]
@@ -462,7 +463,7 @@ async def delete_account(
             detail="Incorrect password"
         )
 
-    results = await db.batch([
+    await db.batch([
         prepare(
             db,
             """
@@ -480,19 +481,23 @@ async def delete_account(
             """
             DELETE FROM candidate
             WHERE id = ? AND password = ?
-            RETURNING id
             """,
             user_id,
             account["password"]
         )
     ])
 
-    deleted_rows = results[1].results.to_py()
+    # Verify that the account was deleted
+    remaining = await fetch_one(
+        db,
+        "SELECT id FROM candidate WHERE id = ?",
+        user_id
+    )
 
-    if len(deleted_rows) != 1:
+    if remaining is not None:
         raise HTTPException(
             status_code=409,
-            detail="Account changed. Please try again."
+            detail="Account deletion unsuccessful"
         )
 
     return {
