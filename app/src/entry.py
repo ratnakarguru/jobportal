@@ -5,9 +5,11 @@ from workers import asgi
 from database import get_db, fetch_all
 from jobs import router as jobs_router
 from security import hash_password, verify_password
+from auth import router as auth_router
 
 app = FastAPI(title="Workline Backend")
 app.include_router(jobs_router)
+app.include_router(auth_router)
 
 
 @app.get("/")
