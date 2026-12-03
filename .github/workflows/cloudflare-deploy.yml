@@ -1,0 +1,52 @@
+name: Deploy Workline Cloudflare Backend
+
+on:
+  push:
+    branches:
+      - migration/cloudflare-backend
+    paths:
+      - 'app/src/**'
+      - 'app/pyproject.toml'
+      - 'app/wrangler.jsonc'
+      - '.github/workflows/cloudflare-deploy.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    defaults:
+      run:
+        working-directory: app
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+
+      - name: Setup Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+
+      - name: Install uv
+        run: python -m pip install uv
+
+      - name: Verify tools
+        run: |
+          python --version
+          node --version
+          uv --version
+
+      - name: Deploy Python Worker
+        run: uv run pywrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
