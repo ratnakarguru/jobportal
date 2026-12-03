@@ -4,7 +4,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar";
 import { getStoredUserId } from "../utils/routing";
-import { logout } from "../utils/api";
+import {
+  logout,
+  apiFetch,
+  clearSession
+} from "../utils/api";
+
+import { API_URL } from "../config";
 
 function Settings() {
   const navigate = useNavigate();
@@ -37,31 +43,71 @@ function Settings() {
     }
   }, [navigate, routeUserId]);
 
-  const handlePasswordChange = (e) => {
-    e.preventDefault();
+ 
+const handlePasswordChange = async (e) => {
+  e.preventDefault();
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      alert("Please fill all password fields.");
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    alert("Please fill all password fields.");
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    alert("Passwords do not match.");
+    return;
+  }
+
+  if (newPassword.length < 15 || newPassword.length > 128) {
+    alert("Password must contain 15–128 characters.");
+    return;
+  }
+
+  if (currentPassword === newPassword) {
+    alert("Choose a different password.");
+    return;
+  }
+
+  try {
+    const response = await apiFetch(
+      `${API_URL}/auth/change-password`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      alert(
+        typeof data.detail === "string"
+          ? data.detail
+          : "Unable to change password."
+      );
       return;
     }
 
-    if (newPassword !== confirmPassword) {
-      alert("New password and confirm password do not match.");
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      alert("Password must be at least 6 characters.");
-      return;
-    }
-
-    // Connect this later with your FastAPI password-change API.
-    alert("Password validation successful.");
+    clearSession();
 
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
-  };
+
+    alert("Password changed successfully. Please log in again.");
+
+    navigate("/login", { replace: true });
+
+  } catch (error) {
+    alert("Unable to change password. Please try again.");
+  }
+};
+
 
   const handleLogout = async () => {
     try {

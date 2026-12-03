@@ -22,7 +22,7 @@ from sessions import (
     bearer_scheme
 )
 from rate_limit import limit_auth
-
+from rate_limit import check_database_limit
 
 # Temporary protection during migration
 async def require_test_key(
@@ -329,4 +329,96 @@ async def logout(
 
     return {
         "message": "Logout successful"
+    }
+
+
+
+class PasswordChange(BaseModel):
+    current_password: str = Field(
+        min_length=1, max_length=128
+    )
+
+    new_password: str = Field(
+        min_length=15, max_length=128
+    )
+
+
+@router.post(
+    "/auth/change-password",
+    dependencies=[Depends(limit_auth)]
+)
+async def change_password(
+    data: PasswordChange,
+    user=Depends(get_current_user),
+    db=Depends(get_db)
+):
+
+    await check_database_limit(
+        db,
+        f"password-change:{user['id']}"
+    )
+
+    account = await fetch_one(
+        db,
+        """
+        SELECT password
+        FROM candidate
+        WHERE id = ?
+        """,
+        user["id"]
+    )
+
+    if not account or not verify_password(
+        data.current_password,
+        account["password"]
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Current password is incorrect"
+        )
+
+    if data.current_password == data.new_password:
+        raise HTTPException(
+            status_code=400,
+            detail="Choose a different password"
+        )
+
+    new_hash = hash_password(data.new_password)
+
+    results = await db.batch([
+        prepare(
+            db,
+            """
+            UPDATE candidate
+            SET password = ?
+            WHERE id = ? AND password = ?
+            """,
+            new_hash,
+            user["id"],
+            account["password"]
+        ),
+        prepare(
+            db,
+            """
+            DELETE FROM auth_sessions
+            WHERE user_id = ?
+            AND EXISTS (
+                SELECT 1 FROM candidate
+                WHERE id = ? AND password = ?
+            )
+            """,
+            user["id"],
+            user["id"],
+            new_hash
+        )
+    ])
+
+    if results[0].meta.changes != 1:
+        raise HTTPException(
+            status_code=409,
+            detail="Password changed concurrently. Please log in again."
+        )
+
+    return {
+        "message": "Password changed successfully"
     }
