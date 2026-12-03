@@ -4,6 +4,13 @@ import { useNavigate, useParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar";
 import { getStoredUserId } from "../utils/routing";
+import {
+  logout,
+  apiFetch,
+  clearSession
+} from "../utils/api";
+
+import { API_URL } from "../config";
 
 function Settings() {
   const navigate = useNavigate();
@@ -16,6 +23,8 @@ function Settings() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleting, setDeleting] = useState(false);
 
   const [user, setUser] = useState(null);
 
@@ -36,45 +45,130 @@ function Settings() {
     }
   }, [navigate, routeUserId]);
 
-  const handlePasswordChange = (e) => {
-    e.preventDefault();
+ 
+const handlePasswordChange = async (e) => {
+  e.preventDefault();
 
-    if (!currentPassword || !newPassword || !confirmPassword) {
-      alert("Please fill all password fields.");
+  if (!currentPassword || !newPassword || !confirmPassword) {
+    alert("Please fill all password fields.");
+    return;
+  }
+
+  if (newPassword !== confirmPassword) {
+    alert("Passwords do not match.");
+    return;
+  }
+
+  if (newPassword.length < 15 || newPassword.length > 128) {
+    alert("Password must contain 15–128 characters.");
+    return;
+  }
+
+  if (currentPassword === newPassword) {
+    alert("Choose a different password.");
+    return;
+  }
+
+  try {
+    const response = await apiFetch(
+      `${API_URL}/auth/change-password`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      alert(
+        typeof data.detail === "string"
+          ? data.detail
+          : "Unable to change password."
+      );
       return;
     }
 
-    if (newPassword !== confirmPassword) {
-      alert("New password and confirm password do not match.");
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      alert("Password must be at least 6 characters.");
-      return;
-    }
-
-    // Connect this later with your FastAPI password-change API.
-    alert("Password validation successful.");
+    clearSession();
 
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
+
+    alert("Password changed successfully. Please log in again.");
+
+    navigate("/login", { replace: true });
+
+  } catch (error) {
+    alert("Unable to change password. Please try again.");
+  }
+};
+
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      navigate("/login");
+    }
   };
 
-  const handleLogout = () => {
-    localStorage.clear();
-    navigate("/login");
-  };
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) {
+      alert("Enter your current password.");
+      return;
+    }
 
-  const handleDeleteAccount = () => {
-    const confirmDelete = window.confirm(
-      "Are you sure you want to delete your account? This action cannot be undone."
-    );
+    if (!window.confirm(
+      "Permanently delete your account? This cannot be undone."
+    )) {
+      return;
+    }
 
-    if (confirmDelete) {
-      // Connect this later with your DELETE /users/{id} API.
-      alert("Account deletion API can be connected here.");
+    setDeleting(true);
+
+    try {
+      const response = await apiFetch(
+        `${API_URL}/auth/delete-account`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            password: deletePassword
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        alert(
+          typeof data.detail === "string"
+            ? data.detail
+            : "Account deletion failed."
+        );
+        return;
+      }
+
+      clearSession();
+
+      alert("Account deleted. Stored files are queued for removal.");
+
+      navigate("/", { replace: true });
+
+    } catch {
+      alert("Unable to delete account.");
+    } finally {
+      setDeleting(false);
+      setDeletePassword("");
     }
   };
 
@@ -287,11 +381,24 @@ function Settings() {
                   your account and related information.
                 </p>
 
+                <input
+                  type="password"
+                  className="form-control mb-3"
+                  placeholder="Enter current password"
+                  autoComplete="current-password"
+                  value={deletePassword}
+                  onChange={(e) =>
+                    setDeletePassword(e.target.value)
+                  }
+                />
+
                 <button
+                  type="button"
                   className="btn btn-outline-danger"
                   onClick={handleDeleteAccount}
+                  disabled={deleting || !deletePassword}
                 >
-                  Delete Account
+                  {deleting ? "Deleting..." : "Delete Account"}
                 </button>
 
               </div>

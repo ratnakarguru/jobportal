@@ -6,6 +6,7 @@ import Logo from "../assets/workilinlogo.png";
 import "./navbar.css";
 import { FaBell } from "react-icons/fa";
 import { dashboardPath } from "../utils/routing";
+import { logout } from "../utils/api";
 
 function Navbar({ user }) {
   const navigate = useNavigate();
@@ -21,13 +22,16 @@ function Navbar({ user }) {
     setSearchQuery(currentUrlQuery);
   }, [currentUrlQuery]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     // Close any open backdrops if sidebar is open during logout
     const backdrops = document.querySelectorAll(".offcanvas-backdrop");
     backdrops.forEach((backdrop) => backdrop.remove());
-    
-    localStorage.clear();
-    navigate("/login");
+
+    try {
+      await logout();
+    } finally {
+      navigate("/login");
+    }
   };
 
   const handleSearch = (e) => {

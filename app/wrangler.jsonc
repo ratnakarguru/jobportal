@@ -1,0 +1,34 @@
+{
+  "name": "workline-backend",
+  "main": "src/entry.py",
+  "compatibility_date": "2026-12-03",
+  "compatibility_flags": [
+    "python_workers"
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "workline-db",
+      "database_id": "8a1545f2-82e6-4777-991e-c5e8fa8f4dc8"
+    }
+  ],
+  "kv_namespaces": [
+    {
+      "binding": "RESUMES",
+      "id": "bc83243a1ec440559b31a32b064a5ba6"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
+  ],
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  }
+}

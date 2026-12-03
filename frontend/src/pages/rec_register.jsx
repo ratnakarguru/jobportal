@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { API_URL } from "../config";
+import { apiFetch } from "../utils/api";
 
 function RegisterRecruiter() {
   const [companyName, setCompanyName] = useState("");
@@ -33,7 +34,7 @@ function RegisterRecruiter() {
     };
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/recruiters`,
         {
           method: "POST",

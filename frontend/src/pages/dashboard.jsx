@@ -4,6 +4,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar"; 
 import { API_URL } from "../config";
 import { dashboardPath, getStoredUserId } from "../utils/routing";
+import { apiFetch } from "../utils/api";
 
 function Dashboard() {
   const navigate = useNavigate();
@@ -33,7 +34,7 @@ function Dashboard() {
 
   const fetchDashboard = async (userId, signal) => {
     try {
-      const res = await fetch(`${API_URL}/dashboard/${userId}`, { signal });
+      const res = await apiFetch(`${API_URL}/dashboard/${userId}`, { signal });
       const data = await res.json();
 
       if (!res.ok) {

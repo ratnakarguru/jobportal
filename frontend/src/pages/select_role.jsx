@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { API_URL } from "../config";
+import { apiFetch } from "../utils/api";
 
 function SelectRole() {
   const navigate = useNavigate();
@@ -23,7 +24,7 @@ function SelectRole() {
     }
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API_URL}/select-role/${userId}`,
         {
           method: "POST",

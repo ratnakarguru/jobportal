@@ -4,6 +4,7 @@ import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar";
 import { API_URL } from "../config";
 import { getStoredUserId } from "../utils/routing";
+import { apiFetch } from "../utils/api";
 
 function JobsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,7 +32,7 @@ function JobsPage() {
     } else {
       const userId = getStoredUserId();
       if (userId) {
-        fetch(`${API_URL}/users/${userId}`)
+        apiFetch(`${API_URL}/users/${userId}`)
           .then((response) => response.ok ? response.json() : null)
           .then((data) => {
             if (data) {
@@ -47,7 +48,7 @@ function JobsPage() {
   // 2. Fetch live openings from the database API collection
   useEffect(() => {
     setIsLoading(true);
-    fetch(`${API_URL}/jobs/`)
+    apiFetch(`${API_URL}/jobs/`)
       .then((response) => {
         if (!response.ok) throw new Error("Network response was not ok");
         return response.json();

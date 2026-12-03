@@ -1,6 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
+import { apiFetch } from "../utils/api";
 
 // ── Generate year range for Passout Year dropdown ──
 const currentYear = new Date().getFullYear();
@@ -220,6 +221,89 @@ function ProfileSetup() {
   const [educationList, setEducationList] = useState([defaultEdu()]);
   const [isLoading, setIsLoading] = useState(false);
   const [isFetching, setIsFetching] = useState(true);
+  const [isEditing, setIsEditing] = useState(false);
+  const [loadError, setLoadError] = useState("");
+
+  const fetchUser = useCallback(async () => {
+    const userId = localStorage.getItem("user_id");
+
+    if (!userId) {
+      navigate("/login", { replace: true });
+      return;
+    }
+
+    try {
+      const res = await apiFetch(
+        `${API_URL}/users/${userId}`
+      );
+
+      if (!res.ok) {
+        throw new Error("Unable to load user");
+      }
+
+      const data = await res.json();
+
+      setLoadError("");
+
+      setFormData(prev => ({
+        ...prev,
+        fullName: data.name || ""
+      }));
+
+      const profileRes = await apiFetch(
+        `${API_URL}/profiles/${userId}`
+      );
+
+      if (profileRes.status === 404) {
+        setIsEditing(false);
+        return;
+      }
+
+      if (!profileRes.ok) {
+        throw new Error("Unable to load profile");
+      }
+
+      const p = await profileRes.json();
+
+      setIsEditing(true);
+
+      setFormData({
+        fullName: p.full_name || data.name || "",
+        phone: p.phone || "",
+        skills: p.skills || "",
+        location: p.location || "",
+        linkedinUrl: p.linkedin_url || "",
+        portfolioUrl: p.portfolio_url || "",
+        expectedCtc: p.expected_ctc ?? "",
+        currentlyEmployed: Boolean(p.currently_employed),
+        companyName: p.company_name || "",
+        designation: p.designation || "",
+        empStartDate: p.emp_start_date || "",
+        empEndDate: p.emp_end_date || "",
+        empIsPresent: Boolean(p.emp_is_present),
+        aboutRole: p.about_role || ""
+      });
+
+      setEducationList(
+        p.education_history?.length
+          ? p.education_history.map(edu => ({
+              collegeName: edu.college_name || "",
+              location: edu.location || "",
+              degree: edu.degree || "",
+              startDate: edu.start_date || "",
+              endDate: edu.end_date || "",
+              passoutYear: edu.passout_year ?? "",
+              isPresent: Boolean(edu.is_present)
+            }))
+          : [defaultEdu()]
+      );
+
+    } catch {
+      setLoadError("Unable to load profile. Please retry.");
+    } finally {
+      setIsFetching(false);
+    }
+  }, [navigate]);
 
   // Inject styles once
   useEffect(() => {
@@ -235,24 +319,10 @@ function ProfileSetup() {
       tag.textContent = styles;
       document.head.appendChild(tag);
     }
-    fetchUser();
-  }, [navigate, routeUserId]);
-
-  const fetchUser = async () => {
-    const userId = localStorage.getItem("user_id");
-    if (!userId) { setIsFetching(false); return; }
-    try {
-      const res = await fetch(
-  `${API_URL}/users/${userId}`
-);
-      const data = await res.json();
-      setFormData(prev => ({ ...prev, fullName: data.name || "" }));
-    } catch (err) {
-      console.error("Error fetching user:", err);
-    } finally {
-      setIsFetching(false);
-    }
-  };
+    queueMicrotask(() => {
+      void fetchUser();
+    });
+  }, [fetchUser, navigate, routeUserId]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
@@ -292,15 +362,19 @@ function ProfileSetup() {
       currently_employed: formData.currentlyEmployed,
       company_name: formData.currentlyEmployed ? formData.companyName : null,
       designation: formData.currentlyEmployed ? formData.designation : null,
-      emp_start_date: formData.currentlyEmployed ? formData.empStartDate : null,
-      emp_end_date: formData.currentlyEmployed && !formData.empIsPresent ? formData.empEndDate : null,
+      emp_start_date: formData.currentlyEmployed
+        ? formData.empStartDate || null
+        : null,
+      emp_end_date: formData.currentlyEmployed && !formData.empIsPresent
+        ? formData.empEndDate || null
+        : null,
       emp_is_present: formData.currentlyEmployed ? formData.empIsPresent : false,
       about_role: formData.currentlyEmployed ? formData.aboutRole : null,
       education_history: educationList.map(edu => ({
         college_name: edu.collegeName,
         location: edu.location,
-        start_date: edu.startDate,
-        end_date: edu.isPresent ? null : edu.endDate,
+        start_date: edu.startDate || null,
+        end_date: edu.isPresent ? null : edu.endDate || null,
         is_present: edu.isPresent,
         passout_year: edu.passoutYear ? parseInt(edu.passoutYear) : null,
         degree: edu.degree,
@@ -308,16 +382,23 @@ function ProfileSetup() {
     };
 
     try {
-      const res = await fetch(
+      const res = await apiFetch(
   `${API_URL}/profiles/${userId}`,
   {
-        method: "POST",
+        method: isEditing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-      if (res.ok) navigate(`/upload-resume/${userId}`, { state: { role } });
-      else alert(data.detail || "Failed to save profile");
+      if (res.ok) {
+        if (isEditing) {
+          navigate(`/profile/${userId}`);
+        } else {
+          navigate(`/upload-resume/${userId}`, {
+            state: { role }
+          });
+        }
+      } else alert(data.detail || "Failed to save profile");
     } catch (err) {
       console.error(err);
       alert("Server error. Please try again later.");
@@ -331,6 +412,23 @@ function ProfileSetup() {
       <div style={{ width: 36, height: 36, border: "3px solid #eef1ff", borderTop: "3px solid #3b5bdb", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
     </div>
   );
+
+  if (loadError) {
+    return (
+      <div className="container py-5">
+        <div className="alert alert-danger">
+          {loadError}
+        </div>
+
+        <button
+          className="btn btn-primary"
+          onClick={() => window.location.reload()}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="ps-root">
