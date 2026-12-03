@@ -1,4 +1,4 @@
-
+import hmac
 from fastapi import FastAPI, Request, Depends, HTTPException
 from workers import asgi
 
@@ -69,3 +69,48 @@ async def test_kv(request: Request):
 
 
 Default = asgi.entrypoint(app)
+
+
+@app.post("/test-auth/{operation}")
+async def test_auth(operation: str, request: Request):
+
+    expected = getattr(
+        request.scope["env"],
+        "AUTH_TEST_KEY",
+        ""
+    )
+
+    supplied = request.headers.get("X-Test-Key", "")
+
+    if not expected or not hmac.compare_digest(
+        str(expected), supplied
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="Forbidden"
+        )
+
+    password = "workline-test-only-2026"
+
+    if operation == "hash":
+        hashed = hash_password(password)
+
+        return {
+            "algorithm": "Argon2id",
+            "hashing": hashed.startswith("$argon2id$")
+        }
+
+    if operation == "verify":
+        test_hash = (
+            "$argon2id$v=19$m=19456,t=2,p=1$"
+            "Glt/In+U2fUIupVqh/iu7w$"
+            "/+3u7UO3M7TvvCokH1RZybQHg6lwu3Yyo0/1xCO6mDM"
+        )
+
+        return {
+            "verification": verify_password(
+                password, test_hash
+            )
+        }
+
+    raise HTTPException(status_code=404)
