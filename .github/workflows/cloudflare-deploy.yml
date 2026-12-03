@@ -1,8 +1,10 @@
 name: Deploy Workline Cloudflare Backend
 
 on:
+  workflow_dispatch:
   push:
     branches:
+      - main
       - migration/cloudflare-backend
     paths:
       - 'app/src/**'
