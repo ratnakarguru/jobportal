@@ -17,5 +17,15 @@
       "binding": "RESUMES",
       "id": "bc83243a1ec440559b31a32b064a5ba6"
     }
+  ],
+  "ratelimits": [
+    {
+      "name": "AUTH_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 10,
+        "period": 60
+      }
+    }
   ]
 }

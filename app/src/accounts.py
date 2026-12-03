@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from database import get_db, fetch_one
 from sessions import get_current_user
 from auth import require_test_key, UserCreate, register_user
+from rate_limit import limit_auth
 
 
 router = APIRouter(
@@ -32,7 +33,11 @@ async def require_owner(
 
 
 # Create candidate account
-@router.post("/users/", status_code=201)
+@router.post(
+    "/users/",
+    status_code=201,
+    dependencies=[Depends(limit_auth)]
+)
 async def create_user(
     user: UserCreate,
     db=Depends(get_db)

@@ -21,6 +21,7 @@ from sessions import (
     revoke_session,
     bearer_scheme
 )
+from rate_limit import limit_auth
 
 
 # Temporary protection during migration
@@ -116,7 +117,11 @@ async def save_account(db, statements, email):
 
 
 # Candidate registration
-@router.post("/auth/register", status_code=201)
+@router.post(
+    "/auth/register",
+    status_code=201,
+    dependencies=[Depends(limit_auth)]
+)
 async def register_user(
     user: UserCreate,
     db=Depends(get_db)
@@ -161,7 +166,11 @@ async def register_user(
 
 
 # Recruiter registration
-@router.post("/recruiters", status_code=201)
+@router.post(
+    "/recruiters",
+    status_code=201,
+    dependencies=[Depends(limit_auth)]
+)
 async def register_recruiter(
     recruiter: RecruiterCreate,
     db=Depends(get_db)
@@ -228,7 +237,10 @@ async def register_recruiter(
 
 
 # Login for candidates and recruiters
-@router.post("/auth/login")
+@router.post(
+    "/auth/login",
+    dependencies=[Depends(limit_auth)]
+)
 async def login(
     user: Login,
     response: Response,
