@@ -2,35 +2,89 @@
 import hashlib
 
 from fastapi import Request, HTTPException
+from database import prepare
 
 from js import Object
 from pyodide.ffi import to_js
 
 
-async def check_limit(limiter, key):
+MAX_ATTEMPTS = 10
+WINDOW_SECONDS = 60
+
+
+def hash_key(value):
+    return hashlib.sha256(
+        value.encode("utf-8")
+    ).hexdigest()
+
+
+def reject_request():
+    raise HTTPException(
+        status_code=429,
+        detail="Too many attempts. Please try again later.",
+        headers={"Retry-After": str(WINDOW_SECONDS)}
+    )
+
+
+async def check_native_limit(limiter, key):
+
     options = to_js(
         {"key": key},
         dict_converter=Object.fromEntries
     )
 
     result = await limiter.limit(options)
-    print(
-    "AUTH_LIMIT:",
-    "allowed =", result.success
-    )
 
     if not result.success:
-        raise HTTPException(
-            status_code=429,
-            detail="Too many attempts. Please try again later.",
-            headers={"Retry-After": "60"}
+        reject_request()
+
+
+async def check_database_limit(db, key):
+
+    attempts = await prepare(
+        db,
+        """
+        INSERT INTO auth_rate_limits (
+            rate_key,
+            attempts,
+            expires_at
         )
+        VALUES (?, 1, unixepoch() + ?)
+
+        ON CONFLICT(rate_key)
+        DO UPDATE SET
+
+            attempts = CASE
+                WHEN expires_at <= unixepoch()
+                THEN 1
+                ELSE attempts + 1
+            END,
+
+            expires_at = CASE
+                WHEN expires_at <= unixepoch()
+                THEN unixepoch() + ?
+                ELSE expires_at
+            END
+
+        WHERE expires_at <= unixepoch()
+           OR attempts < ?
+
+        RETURNING attempts
+        """,
+        key,
+        WINDOW_SECONDS,
+        WINDOW_SECONDS,
+        MAX_ATTEMPTS
+    ).first("attempts")
+
+    if attempts is None:
+        reject_request()
 
 
 async def limit_auth(request: Request):
 
     env = request.scope["env"]
-    limiter = env.AUTH_LIMITER
+    db = env.DB
 
     ip = request.headers.get("CF-Connecting-IP")
 
@@ -40,26 +94,37 @@ async def limit_auth(request: Request):
             detail="Unable to validate request"
         )
 
-    # Limit authentication requests by IP
-    await check_limit(
-        limiter,
-        f"auth:ip:{ip}"
+    ip_key = "auth:ip:" + hash_key(ip)
+
+    # First layer: Cloudflare native limiter
+    await check_native_limit(
+        env.AUTH_LIMITER,
+        ip_key
     )
 
-    # Also protect individual accounts during login
+    # Second layer: atomic D1 limiter
+    await check_database_limit(
+        db,
+        ip_key
+    )
+
+    # Additional protection for login accounts
     if request.url.path == "/auth/login":
 
         data = await request.json()
 
         if isinstance(data, dict):
+
             email = data.get("email", "")
 
             if isinstance(email, str) and email:
-                email_hash = hashlib.sha256(
-                    email.strip().lower().encode()
-                ).hexdigest()
 
-                await check_limit(
-                    limiter,
-                    f"auth:email:{email_hash}"
+                email_key = (
+                    "auth:email:"
+                    + hash_key(email.strip().lower())
+                )
+
+                await check_database_limit(
+                    db,
+                    email_key
                 )
