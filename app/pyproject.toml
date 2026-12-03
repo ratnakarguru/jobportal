@@ -5,7 +5,8 @@ requires-python = ">=3.13"
 
 dependencies = [
     "fastapi",
-    "argon2-cffi"
+    "argon2-cffi",
+    "python-multipart"
 ]
 
 [dependency-groups]
