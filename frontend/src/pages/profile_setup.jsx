@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
+import { apiFetch } from "../utils/api";
 
 // ── Generate year range for Passout Year dropdown ──
 const currentYear = new Date().getFullYear();
@@ -242,7 +243,7 @@ function ProfileSetup() {
     const userId = localStorage.getItem("user_id");
     if (!userId) { setIsFetching(false); return; }
     try {
-      const res = await fetch(
+      const res = await apiFetch(
   `${API_URL}/users/${userId}`
 );
       const data = await res.json();
@@ -308,7 +309,7 @@ function ProfileSetup() {
     };
 
     try {
-      const res = await fetch(
+      const res = await apiFetch(
   `${API_URL}/profiles/${userId}`,
   {
         method: "POST",

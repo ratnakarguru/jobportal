@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { API_URL } from "../config";
+import { apiFetch } from "../utils/api";
+import { extractPdfText } from "../utils/pdfParser";
 
 function UploadResume() {
   const location = useLocation();
@@ -70,7 +72,10 @@ function UploadResume() {
     formData.append("file", file);
 
     try {
-      const res = await fetch(
+      const resumeText = await extractPdfText(file);
+      formData.append("resume_text", resumeText);
+
+      const res = await apiFetch(
         `${API_URL}/resume/${userId}`,
         {
           method: "POST",

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar";
 import { API_URL } from "../config";
+import { apiFetch } from "../utils/api";
 
 function Profile() {
   const [user, setUser] = useState(null);
@@ -29,8 +30,8 @@ function Profile() {
       }
 
       Promise.all([
-        fetch(`${API_URL}/users/${userId}`),
-        fetch(`${API_URL}/profiles/${userId}`),
+        apiFetch(`${API_URL}/users/${userId}`),
+        apiFetch(`${API_URL}/profiles/${userId}`),
       ])
         .then(async ([userResponse, profileResponse]) => {
           const userData = userResponse.ok

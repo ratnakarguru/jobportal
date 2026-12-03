@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css"; 
 import { API_URL } from "../config";
+import { apiFetch } from "../utils/api";
 
 function Register() {
   const [name, setName] = useState("");
@@ -22,8 +23,8 @@ function Register() {
     const userData = { name, email, password };
 
     try {
-      const response = await fetch(
-  `${API_URL}/users`,
+      const response = await apiFetch(
+  `${API_URL}/users/`,
   {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -178,6 +179,17 @@ function Register() {
                 >
                   Login here
                 </button>
+                
+              </p>
+               <p className="text-muted small mb-0">
+                Looking for candidate ?{" "}
+                <button 
+                  onClick={() => navigate("/recruiter_register")} 
+                  className="btn btn-link text-decoration-none small fw-bold p-0 ms-1 align-baseline"
+                >
+                  Create Account
+                </button>
+                
               </p>
             </div>
 

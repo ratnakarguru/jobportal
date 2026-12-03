@@ -4,6 +4,11 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import { Link } from "react-router-dom"; 
 import { useNavigate } from "react-router-dom";
 import { API_URL } from "../config";
+import {
+  apiFetch,
+  saveAccessToken,
+  clearSession
+} from "../utils/api";
 
 
 function Login() {
@@ -12,81 +17,91 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
-  async function loginUser(e) {
-    e.preventDefault(); 
+ 
+async function loginUser(e) {
+  e.preventDefault();
 
-    if (!email || !password) {
-      alert("Please enter both email and password.");
-      return;
-    }
+  if (!email || !password) {
+    alert("Please enter both email and password.");
+    return;
+  }
 
-    setLoading(true);
-    const loginData = { email, password };
+  setLoading(true);
+  clearSession();
 
-    try {
-      const response = await fetch(
-  `${API_URL}/auth/login`,
-  {
+  try {
+    const response = await apiFetch(
+      `${API_URL}/auth/login`,
+      {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
+          "Content-Type": "application/json"
         },
-        body: JSON.stringify(loginData),
-      });
+        body: JSON.stringify({ email, password })
+      }
+    );
 
     const data = await response.json();
 
-  if (response.ok && data.user_id) {
+    if (
+      !response.ok ||
+      !data.user_id ||
+      !data.access_token
+    ) {
+      alert(data.detail || "Login failed.");
+      return;
+    }
 
     const userId = data.user_id;
 
-    localStorage.setItem("user_id", userId);
-    localStorage.setItem("user", JSON.stringify({
-      id: userId,
-      name: data.name,
-      email: data.email,
-      role: data.role,
-    }));
+    saveAccessToken(data.access_token);
 
-    const statusResponse = await fetch(
-  `${API_URL}/onboarding/status/${userId}`
-);
+    localStorage.setItem("user_id", userId);
+
+    localStorage.setItem(
+      "user",
+      JSON.stringify({
+        id: userId,
+        name: data.name,
+        email: data.email,
+        role: data.role
+      })
+    );
+
+    const statusResponse = await apiFetch(
+      `${API_URL}/onboarding/status/${userId}`
+    );
 
     if (!statusResponse.ok) {
       throw new Error("Unable to load onboarding status");
     }
+
     const status = await statusResponse.json();
     const role = data.role || status.role;
+
     localStorage.setItem("role", role || "");
 
     if (role === "recruiter") {
       navigate(`/dashboard/${userId}`);
-    }
-    else if (!status.role_completed) {
-        navigate(`/select-role/${userId}`);
-    }
-    else if (!status.profile_completed) {
-        navigate(`/profile-setup/${userId}`);
-    }
-    else if (!status.resume_completed) {
-        navigate(`/upload-resume/${userId}`);
-    }
-    else {
-        navigate(`/dashboard/${userId}`);
+    } else if (!status.role_completed) {
+      navigate(`/select-role/${userId}`);
+    } else if (!status.profile_completed) {
+      navigate(`/profile-setup/${userId}`);
+    } else if (!status.resume_completed) {
+      navigate(`/upload-resume/${userId}`);
+    } else {
+      navigate(`/dashboard/${userId}`);
     }
 
-} else {
-
-  alert(data.detail || "Invalid email or password.");
+  } catch (error) {
+    clearSession();
+    console.error("Login Error:", error);
+    alert("Unable to complete login.");
+  } finally {
+    setLoading(false);
+  }
 }
 
-    } catch (error) {
-      console.error("Login Error:", error);
-      alert("Could not connect to the server. Is your FastAPI running?");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   // Find the top return statement in your component and replace the outer div:
 return (

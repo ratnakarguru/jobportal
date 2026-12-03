@@ -16,6 +16,7 @@ import {
 } from "react-icons/fa";
 import "bootstrap/dist/css/bootstrap.min.css";
 import { API_URL } from "../config";
+import { apiFetch } from "../utils/api";
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -43,7 +44,7 @@ export default function Profile() {
       setLoading(true);
 
       // Get user details
-      const userResponse = await fetch(
+      const userResponse = await apiFetch(
         `${API_URL}/users/${userId}`
       );
 
@@ -55,7 +56,7 @@ export default function Profile() {
       setUser(userData);
 
       // Get profile details
-      const profileResponse = await fetch(
+      const profileResponse = await apiFetch(
         `${API_URL}/profiles/${userId}`
       );
 

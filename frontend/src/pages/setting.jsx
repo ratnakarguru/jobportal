@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
 import Navbar from "../components/navbar";
 import { getStoredUserId } from "../utils/routing";
+import { logout } from "../utils/api";
 
 function Settings() {
   const navigate = useNavigate();
@@ -62,9 +63,12 @@ function Settings() {
     setConfirmPassword("");
   };
 
-  const handleLogout = () => {
-    localStorage.clear();
-    navigate("/login");
+  const handleLogout = async () => {
+    try {
+      await logout();
+    } finally {
+      navigate("/login");
+    }
   };
 
   const handleDeleteAccount = () => {
