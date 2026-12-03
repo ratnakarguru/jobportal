@@ -174,6 +174,8 @@ function Dashboard() {
           ))}
         </div>
 
+        <div className="mt-4"><Link className="btn btn-outline-primary" to="/my-applications">View My Applications</Link></div>
+
         {/* Quick Help Footer / Tip */}
         <div className="text-center mt-5">
           <p className="text-muted small">

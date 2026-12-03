@@ -1,3 +1,4 @@
+import ApplyButton from "../components/ApplyButton";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
 import "bootstrap/dist/css/bootstrap.min.css";
@@ -54,7 +55,7 @@ function JobsPage() {
         return response.json();
       })
       .then((data) => {
-        const jobsArray = Array.isArray(data) ? data : data.jobs || [];
+        const jobsArray = Array.isArray(data) ? data : Array.isArray(data?.jobs) ? data.jobs : [];
         setJobs(jobsArray);
         setFilteredJobs(jobsArray);
         setIsLoading(false);
@@ -232,8 +233,8 @@ function JobsPage() {
                           </div>
 
                           <div className="d-flex flex-wrap gap-1 mb-4">
-                            {job.skills && job.skills.map((skill) => (
-                              <span key={skill} className="badge bg-light text-dark fw-normal px-2.5 py-1.5 rounded-2 border">
+                            {Array.isArray(job.skills) && job.skills.map((skill, index) => (
+                              <span key={index} className="badge bg-light text-dark fw-normal px-2.5 py-1.5 rounded-2 border">
                                 {skill}
                               </span>
                             ))}
@@ -336,12 +337,15 @@ function JobsPage() {
                 <div className="bg-white p-4 rounded-4 shadow-sm border border-light mb-4">
                   <h6 className="fw-bold text-dark border-start border-primary border-3 ps-2 mb-3">Required Stack Competencies</h6>
                   <div className="d-flex gap-2 flex-wrap mt-2">
-                    {Array.isArray(job.skills) &&
-  job.skills.map((skill) => (
-                      <span key={skill} className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-2 fw-medium small">
-                        {skill}
-                      </span>
-                    ))}
+                    {Array.isArray(selectedJob.skills) && selectedJob.skills.length > 0 ? (
+                      selectedJob.skills.map((skill, index) => (
+                        <span key={index} className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 rounded-2 fw-medium small">
+                          {skill}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-muted small">No specific skills mentioned.</span>
+                    )}
                   </div>
                 </div>
 
@@ -375,9 +379,7 @@ function JobsPage() {
                   <button type="button" className="btn btn-light px-4 rounded-3 fw-semibold text-secondary" onClick={() => setSelectedJob(null)}>
                     Dismiss
                   </button>
-                  <button type="button" className="btn btn-success px-4 rounded-3 fw-bold shadow-sm" onClick={() => { alert("Application sent successfully!"); setSelectedJob(null); }}>
-                    Submit Application <i className="bi bi-send ms-1"></i>
-                  </button>
+                  <ApplyButton key={selectedJob.id} jobId={selectedJob.id} />
                 </div>
               </div>
 

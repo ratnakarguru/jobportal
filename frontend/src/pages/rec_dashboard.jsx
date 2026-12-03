@@ -1,3 +1,4 @@
+import RecruiterApplicants from "../components/RecruiterApplicants";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FiGrid, FiBriefcase, FiPlus, FiUsers, FiSettings, FiLogOut, FiCheckCircle, FiArchive, FiEdit2, FiRefreshCw } from "react-icons/fi";
@@ -140,7 +141,7 @@ export default function RecruiterDashboard() {
           </section>}
           {tab === "form" && <section className="rd-panel"><div className="rd-section-head"><div><h2>{editId ? "Edit job" : "Post a new job"}</h2><p>Company: {profile.company_name}</p></div></div><form onSubmit={saveJob}><div className="row g-3">{fields.map(([key, label, maxLength, required, multiline]) => <div className={multiline ? "col-12" : "col-md-6"} key={key}><label className="form-label" htmlFor={`rd-${key}`}>{label}{required ? " *" : ""}</label>{multiline ? <textarea id={`rd-${key}`} className="form-control" rows={4} maxLength={maxLength} required={required} value={form[key]} onChange={e => setForm(old => ({...old, [key]: e.target.value}))} /> : <input id={`rd-${key}`} className="form-control" maxLength={maxLength} required={required} value={form[key]} onChange={e => setForm(old => ({...old, [key]: e.target.value}))} />}</div>)}</div><div className="mt-4 d-flex gap-2"><button className="btn btn-primary" disabled={busy} type="submit">{busy ? "Saving…" : editId ? "Save changes" : "Publish job"}</button><button type="button" disabled={busy} className="btn btn-outline-secondary" onClick={() => setTab("jobs")}>Cancel</button></div></form></section>}
           {tab === "company" && <section className="rd-panel"><h2>Company profile</h2><p className="text-muted">Information from your recruiter registration.</p><dl className="row mb-0">{[["Company", profile.company_name], ["Contact person", profile.contact_name], ["Designation", profile.designation], ["Website", profile.company_website], ["Email", profile.email]].map(([label, value]) => <div className="col-md-6 mb-3" key={label}><dt>{label}</dt><dd>{value || "Not provided"}</dd></div>)}</dl><small className="text-muted">Company profile editing is not yet available.</small></section>}
-          {tab === "applicants" && <section className="rd-panel rd-empty"><FiUsers size={32}/><h2>Applicant management</h2><p>This module is not yet connected. Candidate applications and interview scheduling will be added in the next phase.</p></section>}
+          {tab === "applicants" && <RecruiterApplicants />}
         </>}
       </main>
     </div>

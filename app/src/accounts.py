@@ -187,10 +187,16 @@ async def get_dashboard(
         """
     )
 
+    applications = await fetch_one(db, """
+        SELECT COUNT(*) AS total,
+               COALESCE(SUM(CASE WHEN status = 'INTERVIEW' THEN 1 ELSE 0 END),0) AS interviews
+        FROM applications WHERE candidate_id = ?
+    """, user_id)
+
     return {
         "name": user["name"],
         "email": user["email"],
         "total_jobs": jobs["total"],
-        "applications": 0,
-        "interviews": 0
+        "applications": applications["total"],
+        "interviews": applications["interviews"]
     }
