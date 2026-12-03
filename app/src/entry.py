@@ -3,6 +3,7 @@ from fastapi import FastAPI, Request, Depends, HTTPException
 from workers import asgi
 
 from database import get_db, fetch_all
+from fastapi.middleware.cors import CORSMiddleware
 from jobs import router as jobs_router
 from security import hash_password, verify_password
 from auth import router as auth_router
@@ -11,6 +12,17 @@ from accounts import router as accounts_router
 from resumes import router as resumes_router
 
 app = FastAPI(title="Workline Backend")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://worklinejob.netlify.app",
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"]
+)
 app.include_router(jobs_router)
 app.include_router(auth_router)
 app.include_router(profiles_router)
